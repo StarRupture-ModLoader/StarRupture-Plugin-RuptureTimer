@@ -5,6 +5,7 @@
 
 #include "Engine_classes.hpp"
 #include "Chimera_classes.hpp"
+#include "world_stamp.h"
 
 #include <cmath>
 #include <cstdio>
@@ -16,10 +17,10 @@ namespace RuptureTimer
 	{
 		// Cached per world. The subsystem is found by walking GObjects, which is
 		// expensive, so it is resolved once and dropped on world change.
-		SDK::UWorld*                     g_cachedWorld      = nullptr;
-		SDK::UCrEnviroWaveSubsystem*     g_cachedSubsystem  = nullptr;
-		SDK::UCrEnviroWaveTimerSubsystem* g_cachedTimerSubsys = nullptr;
-		int                              g_walkFailures     = 0;
+		WorldStamp                                   g_world;
+		ObjectRef<SDK::UCrEnviroWaveSubsystem>       g_cachedSubsystem;
+		ObjectRef<SDK::UCrEnviroWaveTimerSubsystem> g_cachedTimerSubsys;
+		int                                          g_walkFailures = 0;
 
 		// The longest NextWaveTimer seen in this world, as the total for the
 		// progress ring. WaitingDuration itself is not read (see wave_fields.h).
@@ -81,19 +82,18 @@ namespace RuptureTimer
 
 		constexpr int kMaxWalkFailuresBeforeBackoff = 30;
 
-		SDK::UCrEnviroWaveSubsystem* ResolveSubsystem(SDK::UWorld* world)
+		void ResetWorldCache()
 		{
-			if (g_cachedWorld == world && g_cachedSubsystem)
-				return g_cachedSubsystem;
+			g_cachedSubsystem.Reset();
+			g_cachedTimerSubsys.Reset();
+			g_walkFailures = 0;
+			g_calmLength   = 0.0f;
+		}
 
-			if (g_cachedWorld != world)
-			{
-				g_cachedWorld       = world;
-				g_cachedSubsystem   = nullptr;
-				g_cachedTimerSubsys = nullptr;
-				g_walkFailures      = 0;
-				g_calmLength        = 0.0f;
-			}
+		SDK::UCrEnviroWaveSubsystem* ResolveSubsystem()
+		{
+			if (SDK::UCrEnviroWaveSubsystem* cached = g_cachedSubsystem.Get())
+				return cached;
 
 			// The subsystem collection is not exposed by the SDK, so GObjects is
 			// the only route. InstanceOnly keeps the class default object out.
@@ -114,18 +114,20 @@ namespace RuptureTimer
 				return nullptr;
 			}
 
-			g_cachedSubsystem = static_cast<SDK::UCrEnviroWaveSubsystem*>(found[0].object);
-			g_walkFailures    = 0;
+			auto* subsystem = static_cast<SDK::UCrEnviroWaveSubsystem*>(found[0].object);
+			g_cachedSubsystem.Set(subsystem);
+			g_walkFailures = 0;
 			LOG_DEBUG("WaveReader: resolved UCrEnviroWaveSubsystem at %p (%d instance(s))",
-				g_cachedSubsystem, count);
-			return g_cachedSubsystem;
+				subsystem, count);
+			return subsystem;
 		}
 
 		// Server-side only: ShouldCreateSubsystem returns NetMode < 3, so this
 		// does not exist on a pure client. Authority builds are the only callers.
 		SDK::UCrEnviroWaveTimerSubsystem* ResolveTimerSubsystem()
 		{
-			if (g_cachedTimerSubsys) return g_cachedTimerSubsys;
+			if (SDK::UCrEnviroWaveTimerSubsystem* cached = g_cachedTimerSubsys.Get())
+				return cached;
 
 			auto* hooks = GetHooks();
 			if (!hooks || !hooks->ObjectWalker || !hooks->ObjectWalker->IsReady())
@@ -136,9 +138,10 @@ namespace RuptureTimer
 				"CrEnviroWaveTimerSubsystem", PluginObjectLookup_InstanceOnly, found, 4);
 			if (count <= 0) return nullptr;
 
-			g_cachedTimerSubsys = static_cast<SDK::UCrEnviroWaveTimerSubsystem*>(found[0].object);
-			LOG_DEBUG("WaveReader: resolved UCrEnviroWaveTimerSubsystem at %p", g_cachedTimerSubsys);
-			return g_cachedTimerSubsys;
+			auto* subsystem = static_cast<SDK::UCrEnviroWaveTimerSubsystem*>(found[0].object);
+			g_cachedTimerSubsys.Set(subsystem);
+			LOG_DEBUG("WaveReader: resolved UCrEnviroWaveTimerSubsystem at %p", subsystem);
+			return subsystem;
 		}
 
 		SDK::ACrGameStateBase* ResolveGameState(SDK::UWorld* world)
@@ -166,11 +169,8 @@ namespace RuptureTimer
 
 	void WaveReader::InvalidateCache()
 	{
-		g_cachedWorld       = nullptr;
-		g_cachedSubsystem   = nullptr;
-		g_cachedTimerSubsys = nullptr;
-		g_walkFailures      = 0;
-		g_calmLength        = 0.0f;
+		g_world.Reset();
+		ResetWorldCache();
 		ClearCalmLogState();
 	}
 
@@ -185,6 +185,9 @@ namespace RuptureTimer
 			outReason = WaitReason::NoWorld;
 			return false;
 		}
+
+		if (g_world.Changed(world))
+			ResetWorldCache();
 
 		SDK::ACrGameStateBase* gameState = ResolveGameState(world);
 		if (!gameState)
@@ -254,7 +257,7 @@ namespace RuptureTimer
 		}
 
 		// ---- Wave subsystem ----------------------------------------------------
-		SDK::UCrEnviroWaveSubsystem* ss = ResolveSubsystem(world);
+		SDK::UCrEnviroWaveSubsystem* ss = ResolveSubsystem();
 		if (ss)
 		{
 			out.subsystemResolved = true;

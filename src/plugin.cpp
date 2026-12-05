@@ -1,4 +1,5 @@
 #include "plugin.h"
+#include "world_stamp.h"
 #include "plugin_helpers.h"
 #include "config/plugin_config.h"
 #include "net/wave_net.h"
@@ -181,6 +182,7 @@ static void Deactivate()
 static void OnWorldBeginPlay(SDK::UWorld* world, const char* worldName)
 {
 	LOG_DEBUG("OnWorldBeginPlay: world=%p name=%s", world, worldName ? worldName : "(null)");
+	WorldStamp::Advance();
 	if (worldName && strcmp(worldName, "ChimeraMain") == 0)
 		Activate();
 }
@@ -188,6 +190,7 @@ static void OnWorldBeginPlay(SDK::UWorld* world, const char* worldName)
 static void OnWorldEndPlay(SDK::UWorld* world, const char* worldName)
 {
 	LOG_DEBUG("OnWorldEndPlay: world=%p name=%s", world, worldName ? worldName : "(null)");
+	WorldStamp::Advance();
 	Deactivate();
 }
 
