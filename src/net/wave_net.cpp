@@ -546,7 +546,7 @@ namespace RuptureTimer
 		// Turning this off shows only what the server actually sent, which will
 		// visibly step once per broadcast interval.
 		const Settings& cfg = Config::Get();
-		if (d.role == SessionRole::RemoteClient && cfg.countdownInterp && !d.stale)
+		if (d.role == SessionRole::RemoteClient && cfg.countdownInterp && !d.stale && !d.snapshot.paused)
 		{
 			const float age = static_cast<float>(NowSeconds() - g_lastPacketTime);
 			if (age > 0.0f && age < 60.0f)

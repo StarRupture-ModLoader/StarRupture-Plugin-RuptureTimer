@@ -133,7 +133,7 @@ namespace RuptureTimer
 					Row(ui, "Raw NextWaveTimer", "not read");
 				else
 					RowF(ui, "Raw NextWaveTimer", "%.2f s", s.rawCalmTimer);
-				RowF(ui, "Shown remaining", "%.2f s", s.stageRemaining);
+				RowF(ui, "Shown remaining", "%.2f s", st.stageShown);
 				Row(ui, "Sources disagree", s.sourcesDisagree ? "YES - timer preferred" : "no");
 				ui->EndTable();
 			}
