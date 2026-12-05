@@ -173,6 +173,7 @@
     <ClInclude Include="net\wave_net.h" />
     <ClInclude Include="ui\ui_theme.h" />
     <ClInclude Include="ui\ui_draw.h" />
+    <ClInclude Include="ui\countdown_hold.h" />
     <ClInclude Include="ui\overlay_widget.h" />
     <ClInclude Include="ui\diagnostics_window.h" />
     <ClInclude Include="debug\object_dumper.h" />

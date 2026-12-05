@@ -2,6 +2,7 @@
 #include "net/wave_packet.h"
 #include "wave/wave_reader.h"
 #include "wave/wave_model.h"
+#include "ui/countdown_hold.h"
 #include "config/plugin_config.h"
 #include "plugin_helpers.h"
 #include "wave/wave_fields.h"
@@ -20,6 +21,8 @@ namespace RuptureTimer
 	{
 		std::mutex   g_mutex;
 		DisplayState g_display;
+		CountdownHold g_countdown;
+		uint32_t      g_samples = 0; // snapshots taken or received
 
 		SessionRole g_role = SessionRole::Unresolved;
 
@@ -185,6 +188,7 @@ namespace RuptureTimer
 
 			std::lock_guard<std::mutex> lk(g_mutex);
 			g_display.snapshot   = Decode(p);
+			++g_samples;
 			g_display.sequence   = p.sequence;
 			g_display.hasData    = true;
 			g_display.stale      = false;
@@ -366,6 +370,7 @@ namespace RuptureTimer
 		std::lock_guard<std::mutex> lk(g_mutex);
 		g_readyClients.clear();
 		g_display            = DisplayState{};
+		g_countdown.Reset();
 		g_display.waitReason = WaitReason::DetectingSession;
 	}
 
@@ -440,6 +445,7 @@ namespace RuptureTimer
 				if (ok)
 				{
 					g_display.snapshot   = snapshot;
+					++g_samples;
 					g_display.hasData    = true;
 					g_display.stale      = false;
 					g_display.dataAgeSecs = 0.0f;
@@ -560,6 +566,18 @@ namespace RuptureTimer
 				}
 				d.snapshot.timeSinceLastWave += age;
 			}
+		}
+
+		if (d.snapshot.stageTimeValid)
+		{
+			const uint32_t phase = (static_cast<uint32_t>(d.snapshot.stage) << 16)
+				| (static_cast<uint32_t>(d.snapshot.nextStage) << 8)
+				| static_cast<uint32_t>(d.snapshot.waveType);
+			d.stageShown = static_cast<float>(g_countdown.Update(d.snapshot.stageRemaining, phase, g_samples));
+		}
+		else
+		{
+			g_countdown.Reset();
 		}
 
 		return d;

@@ -16,6 +16,9 @@ namespace RuptureTimer
 		bool  stale       = false;   // had data, but the link has gone quiet
 		float dataAgeSecs = 0.0f;
 
+		// snapshot.stageRemaining as the countdown should read (CountdownHold).
+		float stageShown = 0.0f;
+
 		// Loader readiness (v56). A peer that is not ready is not a valid packet
 		// target — sends to it are dropped, not queued — so these are the
 		// difference between "the link is quiet" and "there is no link yet".

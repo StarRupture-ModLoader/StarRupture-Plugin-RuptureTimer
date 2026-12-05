@@ -241,7 +241,7 @@ namespace RuptureTimer
 			const float ringY = bodyTop + ringR + 2.0f * s;
 
 			char timeBuf[24];
-			Draw::FormatDuration(timeBuf, sizeof(timeBuf), snap.stageRemaining, snap.stageTimeValid);
+			Draw::FormatDuration(timeBuf, sizeof(timeBuf), st.stageShown, snap.stageTimeValid);
 
 			if (cfg.showProgressRing)
 			{
@@ -331,7 +331,7 @@ namespace RuptureTimer
 			const float cx = (L.x0 + L.x1) * 0.5f;
 
 			char timeBuf[24];
-			Draw::FormatDuration(timeBuf, sizeof(timeBuf), st.snapshot.stageRemaining,
+			Draw::FormatDuration(timeBuf, sizeof(timeBuf), st.stageShown,
 				st.snapshot.stageTimeValid);
 
 			Draw::TextCentered(ui, dl, cx, L.y0 + 32.0f * s, timeBuf, pal.textPrimary, 30.0f * s);

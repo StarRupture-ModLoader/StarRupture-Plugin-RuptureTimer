@@ -164,7 +164,7 @@ namespace RuptureTimer
 			return;
 		}
 
-		const int total = static_cast<int>(seconds + 0.5f);
+		const int total = static_cast<int>(seconds); // floored, like a clock
 		const int h     = total / 3600;
 		const int m     = (total % 3600) / 60;
 		const int s     = total % 60;
