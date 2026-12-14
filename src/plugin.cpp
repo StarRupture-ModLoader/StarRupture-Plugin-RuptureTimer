@@ -183,7 +183,7 @@ static void OnWorldBeginPlay(SDK::UWorld* world, const char* worldName)
 {
 	LOG_DEBUG("OnWorldBeginPlay: world=%p name=%s", world, worldName ? worldName : "(null)");
 	WorldStamp::Advance();
-	if (worldName && strcmp(worldName, "ChimeraMain") == 0)
+	if (worldName && _stricmp(worldName, "ChimeraMain") == 0)
 		Activate();
 }
 
@@ -296,7 +296,7 @@ extern "C" {
 			if (SDK::UWorld* currentWorld = PluginSdkRuntime::GetWorld())
 			{
 				const std::string worldName = currentWorld->GetName();
-				if (worldName == "ChimeraMain")
+				if (_stricmp(worldName.c_str(), "ChimeraMain") == 0)
 				{
 					LOG_INFO("ChimeraMain already running — activating now");
 					Activate();
