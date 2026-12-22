@@ -2,5 +2,5 @@
 - The timer looks up the new world's data again after you travel or reload
 - Version object map: the timer now takes its game data from the version object map, so it keeps working after a game update. If the loader has no rows for a game build, the timer stays off until the version map is updated.
 - The log now notes when the wave timer first reaches you, to help sort out a timer that isn't showing.
-- Fixes: features no longer stop working when the game spells an internal name with different capitals.
+- Fixes: features no longer stop working when the game spells an internal name with different capitals. Its object lookups through the loader's object walker ignore capitals only on Mod Loader 1.29.0 or newer; on older loaders those lookups stay as before.
 - Needs Mod Loader v1.23.0 or newer (the dedicated-server build needs v1.27.0 or newer)
